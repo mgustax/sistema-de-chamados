@@ -18,12 +18,12 @@ function AreaProtegida() {
 
 function PaginaInicial() {
   const { usuario } = useAuth()
-  return usuario?.perfil === 'funcionario' ? <EquipeDashboard /> : <MoradorDashboard />
+  return usuario?.tipo === 'morador' ? <MoradorDashboard /> : <EquipeDashboard />
 }
 
 function ApenasMorador({ children }: { children: React.ReactNode }) {
   const { usuario } = useAuth()
-  return usuario?.perfil === 'morador' ? children : <Navigate to="/" replace />
+  return usuario?.tipo === 'morador' ? children : <Navigate to="/" replace />
 }
 
 export default function App() {

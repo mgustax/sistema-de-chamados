@@ -13,7 +13,7 @@ export function AuthPage() {
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState('')
   const [sucesso, setSucesso] = useState('')
-  const [form, setForm] = useState({ nome: '', email: '', senha: '', bloco: '', apartamento: '' })
+  const [form, setForm] = useState({ nome: '', email: '', senha: '', cpf: '', telefone: '', residencia: '' })
 
   if (session) return <Navigate to="/" replace />
 
@@ -76,9 +76,10 @@ export function AuthPage() {
             {modo === 'cadastrar' && <>
               <label>Nome completo<input autoComplete="name" value={form.nome} onChange={(e) => atualizar('nome', e.target.value)} required placeholder="Como devemos chamar você?" /></label>
               <div className="form-row">
-                <label>Bloco<input value={form.bloco} onChange={(e) => atualizar('bloco', e.target.value)} required placeholder="Ex.: B" /></label>
-                <label>Apartamento<input value={form.apartamento} onChange={(e) => atualizar('apartamento', e.target.value)} required placeholder="Ex.: 204" /></label>
+                <label>CPF<input inputMode="numeric" maxLength={14} value={form.cpf} onChange={(e) => atualizar('cpf', e.target.value)} required placeholder="000.000.000-00" /></label>
+                <label>Telefone<input type="tel" autoComplete="tel" maxLength={20} value={form.telefone} onChange={(e) => atualizar('telefone', e.target.value)} required placeholder="(81) 99999-9999" /></label>
               </div>
+              <label>Residência<input value={form.residencia} onChange={(e) => atualizar('residencia', e.target.value)} required maxLength={100} placeholder="Ex.: Bloco B, apartamento 204" /></label>
             </>}
             <label>E-mail<input type="email" autoComplete="email" value={form.email} onChange={(e) => atualizar('email', e.target.value)} required placeholder="voce@exemplo.com" /></label>
             <label>Senha

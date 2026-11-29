@@ -34,7 +34,7 @@ export function MoradorDashboard() {
   }, [carregar])
 
   const filtrados = useMemo(() => chamados.filter((chamado) => {
-    const correspondeBusca = chamado.descricao.toLowerCase().includes(busca.toLowerCase())
+    const correspondeBusca = chamado.requisicao.toLowerCase().includes(busca.toLowerCase())
     return correspondeBusca && (status === 'Todos' || chamado.status === status)
   }), [chamados, busca, status])
 
@@ -59,7 +59,7 @@ export function MoradorDashboard() {
     {sucesso && <Alert tipo="sucesso">{sucesso}</Alert>}
     {erro && <Alert tipo="erro">{erro}</Alert>}
     <section className="filters" aria-label="Filtros dos chamados">
-      <label className="search-field"><Search size={19} /><span className="sr-only">Buscar pela descrição</span><input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar pela descrição..." /></label>
+      <label className="search-field"><Search size={19} /><span className="sr-only">Buscar pela requisição</span><input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar pela requisição..." /></label>
       <label className="select-field"><Filter size={17} /><span className="sr-only">Filtrar por status</span><select value={status} onChange={(e) => setStatus(e.target.value as StatusChamado | 'Todos')}><option>Todos</option><option>Aberto</option><option>Aceito</option><option>Feito</option></select></label>
     </section>
     {carregando ? <Loading texto="Carregando seus chamados..." /> : filtrados.length === 0 ?

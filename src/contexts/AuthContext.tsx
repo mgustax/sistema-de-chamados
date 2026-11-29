@@ -7,8 +7,9 @@ interface CadastroInput {
   nome: string
   email: string
   senha: string
-  bloco: string
-  apartamento: string
+  cpf: string
+  telefone: string
+  residencia: string
 }
 
 interface AuthContextValue {
@@ -35,11 +36,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     const { data, error } = await supabase
       .from('Usuario')
-      .select('*')
-      .eq('auth_id', authId)
+      .select(`
+        Id_Usuario, Auth_Id, Cpf, Nome, Telefone,
+        morador:Morador!Morador_Id_Usuario_fkey(Residencia),
+        zelador:Zelador!Zelador_Id_Usuario_fkey(Id_Usuario),
+        eletricista:Eletricista!Eletricista_Id_Usuario_fkey(Id_Usuario),
+        sindico:Sindico!Sindico_Id_Usuario_fkey(Id_Usuario)
+      `)
+      .eq('Auth_Id', authId)
       .single()
     if (error) throw new Error(`Não foi possível carregar o perfil: ${error.message}`)
-    setUsuario(data as Usuario)
+
+    const relacao = <T,>(valor: T | T[] | null): T | null =>
+      Array.isArray(valor) ? valor[0] ?? null : valor
+    const morador = relacao(data.morador as { Residencia: string } | Array<{ Residencia: string }> | null)
+    const tipo = morador
+      ? 'morador'
+      : relacao(data.zelador as object | object[] | null)
+        ? 'zelador'
+        : relacao(data.eletricista as object | object[] | null)
+          ? 'eletricista'
+          : relacao(data.sindico as object | object[] | null)
+            ? 'sindico'
+            : null
+
+    if (!tipo) throw new Error('O usuário não possui especialização cadastrada no banco.')
+    setUsuario({
+      id: data.Id_Usuario as number,
+      auth_id: data.Auth_Id as string,
+      cpf: data.Cpf as string,
+      nome: data.Nome as string,
+      telefone: data.Telefone as string,
+      tipo,
+      residencia: morador?.Residencia ?? null,
+    } satisfies Usuario)
   }
 
   useEffect(() => {
@@ -81,9 +111,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       options: {
         data: {
           nome: dados.nome,
-          bloco: dados.bloco,
-          apartamento: dados.apartamento,
-          perfil: 'morador',
+          cpf: dados.cpf.replace(/\D/g, ''),
+          telefone: dados.telefone,
+          residencia: dados.residencia,
         },
       },
     })

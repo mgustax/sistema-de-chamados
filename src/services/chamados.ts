@@ -2,153 +2,185 @@ import { exigirSupabaseConfigurado, supabase } from '../lib/supabase'
 import type { Chamado, ChamadoInput, LocalCondominio, StatusChamado } from '../types'
 
 const CAMPOS_CHAMADO = `
-  *,
-  local:Local!Chamado_local_id_fkey(id, nome),
-  morador:Usuario!Chamado_morador_id_fkey(id, nome, bloco, apartamento),
-  atendente:Usuario!Chamado_atendente_id_fkey(id, nome)
+  Id_Chamado,
+  Data_Abertura,
+  Requisicao,
+  Status,
+  Id_Local,
+  Id_Usuario_Morador,
+  Id_Usuario_Atendente,
+  local:Local!Chamado_Id_Local_fkey(Id_Local, Nome),
+  morador:Morador!Chamado_Id_Usuario_Morador_fkey(
+    Id_Usuario,
+    Residencia,
+    usuario:Usuario!Morador_Id_Usuario_fkey(Id_Usuario, Nome)
+  ),
+  atendente:Usuario!Chamado_Id_Usuario_Atendente_fkey(Id_Usuario, Nome)
 `
+
+interface RegistroChamado {
+  Id_Chamado: number
+  Data_Abertura: string
+  Requisicao: string
+  Status: StatusChamado
+  Id_Local: number
+  Id_Usuario_Morador: number
+  Id_Usuario_Atendente: number | null
+  local?: { Id_Local: number; Nome: string } | null
+  morador?: {
+    Id_Usuario: number
+    Residencia: string
+    usuario?: { Id_Usuario: number; Nome: string } | null
+  } | null
+  atendente?: { Id_Usuario: number; Nome: string } | null
+}
 
 function verificar(error: { message: string } | null) {
   if (error) throw new Error(error.message)
 }
 
-/** Todas as leituras e mutações de chamados ficam centralizadas neste módulo. */
+function mapearChamado(registro: RegistroChamado): Chamado {
+  return {
+    id: registro.Id_Chamado,
+    requisicao: registro.Requisicao,
+    status: registro.Status,
+    data_abertura: registro.Data_Abertura,
+    morador_id: registro.Id_Usuario_Morador,
+    local_id: registro.Id_Local,
+    atendente_id: registro.Id_Usuario_Atendente,
+    local: registro.local ? { id: registro.local.Id_Local, nome: registro.local.Nome } : null,
+    morador: registro.morador ? {
+      id: registro.morador.Id_Usuario,
+      nome: registro.morador.usuario?.Nome ?? 'Morador',
+      residencia: registro.morador.Residencia,
+    } : null,
+    atendente: registro.atendente ? {
+      id: registro.atendente.Id_Usuario,
+      nome: registro.atendente.Nome,
+    } : null,
+  }
+}
+
 export async function listarLocais(): Promise<LocalCondominio[]> {
   exigirSupabaseConfigurado()
-  const { data, error } = await supabase.from('Local').select('id, nome').order('nome')
+  const { data, error } = await supabase.from('Local').select('Id_Local, Nome').order('Nome')
   verificar(error)
-  return (data ?? []) as LocalCondominio[]
+  return (data ?? []).map((local) => ({ id: local.Id_Local as number, nome: local.Nome as string }))
 }
 
-export async function listarMeusChamados(moradorId: string): Promise<Chamado[]> {
+export async function listarMeusChamados(moradorId: number): Promise<Chamado[]> {
   exigirSupabaseConfigurado()
   const { data, error } = await supabase
     .from('Chamado')
     .select(CAMPOS_CHAMADO)
-    .eq('morador_id', moradorId)
-    .order('data_abertura', { ascending: false })
+    .eq('Id_Usuario_Morador', moradorId)
+    .order('Data_Abertura', { ascending: false })
   verificar(error)
-  return (data ?? []) as unknown as Chamado[]
+  return (data ?? []).map((item) => mapearChamado(item as unknown as RegistroChamado))
 }
 
-export async function buscarChamado(id: string): Promise<Chamado> {
+export async function buscarChamado(id: number | string): Promise<Chamado> {
   exigirSupabaseConfigurado()
   const { data, error } = await supabase
     .from('Chamado')
     .select(CAMPOS_CHAMADO)
-    .eq('id', id)
+    .eq('Id_Chamado', id)
     .single()
   verificar(error)
-  return data as unknown as Chamado
+  return mapearChamado(data as unknown as RegistroChamado)
 }
 
-export async function criarChamado(
-  moradorId: string,
-  chamado: ChamadoInput,
-): Promise<Chamado> {
+export async function criarChamado(moradorId: number, chamado: ChamadoInput): Promise<Chamado> {
   exigirSupabaseConfigurado()
   const { data, error } = await supabase
     .from('Chamado')
     .insert({
-      ...chamado,
-      morador_id: moradorId,
-      status: 'Aberto' satisfies StatusChamado,
-      atendente_id: null,
+      Requisicao: chamado.requisicao,
+      Id_Local: chamado.local_id,
+      Id_Usuario_Morador: moradorId,
+      Status: 'Aberto' satisfies StatusChamado,
+      Id_Usuario_Atendente: null,
     })
     .select(CAMPOS_CHAMADO)
     .single()
   verificar(error)
-  return data as unknown as Chamado
+  return mapearChamado(data as unknown as RegistroChamado)
 }
 
 export async function editarChamado(
-  id: string,
-  moradorId: string,
+  id: number | string,
+  moradorId: number,
   chamado: ChamadoInput,
 ): Promise<Chamado> {
   exigirSupabaseConfigurado()
   const { data, error } = await supabase
     .from('Chamado')
-    .update(chamado)
-    .eq('id', id)
-    .eq('morador_id', moradorId)
-    .eq('status', 'Aberto')
+    .update({ Requisicao: chamado.requisicao, Id_Local: chamado.local_id })
+    .eq('Id_Chamado', id)
+    .eq('Id_Usuario_Morador', moradorId)
+    .eq('Status', 'Aberto')
     .select(CAMPOS_CHAMADO)
     .single()
   verificar(error)
-  return data as unknown as Chamado
+  return mapearChamado(data as unknown as RegistroChamado)
 }
 
-export async function excluirChamado(id: string, moradorId: string): Promise<void> {
+export async function excluirChamado(id: number, moradorId: number): Promise<void> {
   exigirSupabaseConfigurado()
   const { error } = await supabase
     .from('Chamado')
     .delete()
-    .eq('id', id)
-    .eq('morador_id', moradorId)
-    .eq('status', 'Aberto')
+    .eq('Id_Chamado', id)
+    .eq('Id_Usuario_Morador', moradorId)
+    .eq('Status', 'Aberto')
   verificar(error)
 }
 
-export async function listarFilaDaEquipe(
-  funcionarioId: string,
-  categoria: string,
-): Promise<Chamado[]> {
+export async function listarFilaDaEquipe(funcionarioId: number): Promise<Chamado[]> {
   exigirSupabaseConfigurado()
   const [disponiveis, assumidos] = await Promise.all([
+    supabase.from('Chamado').select(CAMPOS_CHAMADO).eq('Status', 'Aberto').order('Data_Abertura'),
     supabase
       .from('Chamado')
       .select(CAMPOS_CHAMADO)
-      .eq('status', 'Aberto')
-      .eq('categoria', categoria)
-      .order('data_abertura', { ascending: true }),
-    supabase
-      .from('Chamado')
-      .select(CAMPOS_CHAMADO)
-      .eq('atendente_id', funcionarioId)
-      .order('data_abertura', { ascending: false }),
+      .eq('Id_Usuario_Atendente', funcionarioId)
+      .order('Data_Abertura', { ascending: false }),
   ])
   verificar(disponiveis.error)
   verificar(assumidos.error)
-  const unicos = new Map<string, Chamado>()
+  const unicos = new Map<number, Chamado>()
   for (const item of [...(disponiveis.data ?? []), ...(assumidos.data ?? [])]) {
-    const chamado = item as unknown as Chamado
+    const chamado = mapearChamado(item as unknown as RegistroChamado)
     unicos.set(chamado.id, chamado)
   }
   return [...unicos.values()]
 }
 
-/**
- * UPDATE condicional: somente uma requisição consegue trocar o registro que ainda
- * está Aberto e sem atendente. A segunda recebe uma lista vazia.
- */
-export async function aceitarChamado(id: string, funcionarioId: string): Promise<Chamado> {
+export async function aceitarChamado(id: number, funcionarioId: number): Promise<Chamado> {
   exigirSupabaseConfigurado()
   const { data, error } = await supabase
     .from('Chamado')
-    .update({ atendente_id: funcionarioId, status: 'Aceito' satisfies StatusChamado })
-    .eq('id', id)
-    .eq('status', 'Aberto')
-    .is('atendente_id', null)
+    .update({ Id_Usuario_Atendente: funcionarioId, Status: 'Aceito' satisfies StatusChamado })
+    .eq('Id_Chamado', id)
+    .eq('Status', 'Aberto')
+    .is('Id_Usuario_Atendente', null)
     .select(CAMPOS_CHAMADO)
     .maybeSingle()
   verificar(error)
-  if (!data) {
-    throw new Error('Este chamado acabou de ser assumido por outra pessoa da equipe.')
-  }
-  return data as unknown as Chamado
+  if (!data) throw new Error('Este chamado acabou de ser assumido por outro atendente.')
+  return mapearChamado(data as unknown as RegistroChamado)
 }
 
-export async function marcarComoFeito(id: string, funcionarioId: string): Promise<Chamado> {
+export async function marcarComoFeito(id: number, funcionarioId: number): Promise<Chamado> {
   exigirSupabaseConfigurado()
   const { data, error } = await supabase
     .from('Chamado')
-    .update({ status: 'Feito' satisfies StatusChamado })
-    .eq('id', id)
-    .eq('status', 'Aceito')
-    .eq('atendente_id', funcionarioId)
+    .update({ Status: 'Feito' satisfies StatusChamado })
+    .eq('Id_Chamado', id)
+    .eq('Status', 'Aceito')
+    .eq('Id_Usuario_Atendente', funcionarioId)
     .select(CAMPOS_CHAMADO)
     .single()
   verificar(error)
-  return data as unknown as Chamado
+  return mapearChamado(data as unknown as RegistroChamado)
 }

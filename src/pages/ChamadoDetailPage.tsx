@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarDays, MapPin, Pencil, Tag, Trash2, UserRound } from 'lucide-react'
+import { ArrowLeft, CalendarDays, MapPin, Pencil, Trash2, UserRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { formatarData } from '../components/ChamadoCard'
@@ -43,10 +43,9 @@ export function ChamadoDetailPage() {
   return <div className="narrow-page">
     <Link className="back-link" to="/"><ArrowLeft size={18} /> Voltar aos chamados</Link>
     <article className="detail-card">
-      <div className="detail-header"><div><p className="overline">CHAMADO #{chamado.id.slice(0, 8).toUpperCase()}</p><h1>{chamado.descricao}</h1></div><StatusBadge status={chamado.status} /></div>
+      <div className="detail-header"><div><p className="overline">CHAMADO #{chamado.id}</p><h1>{chamado.requisicao}</h1></div><StatusBadge status={chamado.status} /></div>
       <div className="detail-grid">
         <div><span><MapPin /> Local</span><strong>{chamado.local?.nome ?? 'Não informado'}</strong></div>
-        <div><span><Tag /> Categoria</span><strong>{chamado.categoria}</strong></div>
         <div><span><CalendarDays /> Aberto em</span><strong>{formatarData(chamado.data_abertura)}</strong></div>
         <div><span><UserRound /> Atendente</span><strong>{chamado.atendente?.nome ?? 'Aguardando aceite'}</strong></div>
       </div>

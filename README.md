@@ -30,43 +30,38 @@ Use somente a chave publicável (`anon`/publishable) no frontend. Nunca coloque 
 
 No Supabase SQL Editor, execute [supabase/schema.sql](supabase/schema.sql) para criar o contrato de referência, o gatilho de perfil, índices e políticas RLS. Em **Authentication > URL Configuration**, inclua a URL local e a URL da Vercel nos redirects permitidos.
 
-## Contrato do banco e ponto de validação
+## Contrato do banco
 
-O repositório recebido não continha arquivos, commits ou documentos e não havia credenciais para consultar o Supabase. Por isso não foi possível confirmar um esquema existente. A implementação assume os nomes citados no enunciado e documenta explicitamente o contrato adotado:
+A aplicação segue o modelo conceitual e lógico acadêmico. O campo `Auth_Id` é o único atributo técnico adicional e relaciona o usuário do modelo com `auth.users` do Supabase:
 
 | Tabela | Campos usados pela aplicação |
 | --- | --- |
-| `Usuario` | `id`, `auth_id`, `nome`, `email`, `perfil`, `categoria`, `bloco`, `apartamento` |
-| `Local` | `id`, `nome`, `ativo` |
-| `Chamado` | `id`, `descricao`, `categoria`, `status`, `data_abertura`, `morador_id`, `local_id`, `atendente_id` |
+| `Usuario` | `Id_Usuario`, `Auth_Id`, `Cpf`, `Nome`, `Telefone` |
+| `Morador` | `Id_Usuario`, `Residencia` |
+| `Zelador` | `Id_Usuario` |
+| `Eletricista` | `Id_Usuario` |
+| `Sindico` | `Id_Usuario` |
+| `Local` | `Id_Local`, `Nome` |
+| `Chamado` | `Id_Chamado`, `Data_Abertura`, `Requisicao`, `Status`, `Id_Usuario_Atendente`, `Id_Usuario_Morador`, `Id_Local` |
 
-As chaves estrangeiras esperadas se chamam `Chamado_morador_id_fkey`, `Chamado_local_id_fkey` e `Chamado_atendente_id_fkey`, pois esses nomes são usados nos relacionamentos do PostgREST em `src/services/chamados.ts`.
+O SQL usa especialização total e disjunta: todo `Usuario` deve estar em exatamente uma das tabelas `Morador`, `Zelador`, `Eletricista` ou `Sindico`. O cadastro público sempre cria um morador.
 
-Antes de conectar a um banco já criado, a equipe deve conferir:
-
-1. se as tabelas usam maiúsculas e aspas (`"Usuario"`, `"Local"`, `"Chamado"`) ou nomes em minúsculas;
-2. os nomes reais das colunas e constraints de chave estrangeira;
-3. os valores oficiais de `perfil`, `categoria` e `status`;
-4. se `auth_id` é o vínculo definido com `auth.users.id`;
-5. quais campos de perfil são obrigatórios no modelo acadêmico.
-
-Se os nomes divergirem, ajuste apenas os tipos e consultas centralizados. O cadastro público sempre grava `perfil = 'morador'` por gatilho; funcionários devem ser promovidos separadamente pelo SQL Editor ou por uma futura tela administrativa. Exemplo:
+Para transformar uma conta cadastrada em atendente, obtenha seu `Id_Usuario`, remova sua especialização de morador e insira a especialização correta. Exemplo:
 
 ```sql
-update public."Usuario"
-set perfil = 'funcionario', categoria = 'Elétrica'
-where email = 'funcionario@exemplo.com';
+delete from public."Morador" where "Id_Usuario" = 2;
+insert into public."Eletricista" ("Id_Usuario") values (2);
 ```
 
 ## Fluxos implementados
 
-- Login e cadastro de morador com Supabase Auth, incluindo confirmação por e-mail.
-- Perfil criado por gatilho, ignorando tentativas do cliente de criar funcionário.
+- Login e cadastro de morador com Supabase Auth, incluindo CPF, telefone e residência.
+- Registro em `Usuario` e especialização em `Morador` criados por gatilho.
 - Morador: lista, busca, filtro, detalhes, criação, edição e exclusão com confirmação.
 - Chamado novo sempre nasce `Aberto` e sem atendente.
-- Equipe: fila limitada à categoria, chamados assumidos e conclusão do atendimento.
+- Zelador, eletricista e síndico: fila aberta, aceite dos chamados compatíveis com sua função e conclusão do atendimento.
 - Aceite atômico por `UPDATE ... WHERE status = 'Aberto' AND atendente_id IS NULL`; apenas uma atualização concorrente retorna uma linha.
-- RLS por perfil e trigger de validação das transições de estado.
+- RLS por especialização e trigger de validação das transições de estado.
 - Estados de carregamento, vazio, erro, sucesso e configuração pendente.
 - Layout lateral no desktop e cartões/cabeçalho adaptados para celular.
 
@@ -85,7 +80,7 @@ Um roteiro recomendado para a apresentação:
 1. criar/entrar com um morador;
 2. abrir um chamado e confirmar que aparece na lista e no Table Editor;
 3. editar e excluir um chamado ainda aberto;
-4. entrar como funcionário da categoria correspondente;
+4. entrar como zelador, eletricista ou síndico;
 5. aceitar o chamado e marcá-lo como feito;
 6. voltar ao morador e confirmar o novo status.
 

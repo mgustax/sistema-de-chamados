@@ -1,47 +1,35 @@
 export type StatusChamado = 'Aberto' | 'Aceito' | 'Feito'
-export type TipoUsuario = 'morador' | 'funcionario'
+export type TipoUsuario = 'morador' | 'zelador' | 'eletricista' | 'sindico'
 
 export interface Usuario {
-  id: string
+  id: number
   auth_id: string
+  cpf: string
   nome: string
-  email: string
-  perfil: TipoUsuario
-  categoria: string | null
-  bloco: string | null
-  apartamento: string | null
+  telefone: string
+  tipo: TipoUsuario
+  residencia: string | null
 }
 
 export interface LocalCondominio {
-  id: string
+  id: number
   nome: string
 }
 
 export interface Chamado {
-  id: string
-  descricao: string
-  categoria: string
+  id: number
+  requisicao: string
   status: StatusChamado
   data_abertura: string
-  morador_id: string
-  local_id: string
-  atendente_id: string | null
+  morador_id: number
+  local_id: number
+  atendente_id: number | null
   local?: LocalCondominio | null
-  morador?: Pick<Usuario, 'id' | 'nome' | 'bloco' | 'apartamento'> | null
+  morador?: Pick<Usuario, 'id' | 'nome' | 'residencia'> | null
   atendente?: Pick<Usuario, 'id' | 'nome'> | null
 }
 
 export interface ChamadoInput {
-  descricao: string
-  categoria: string
-  local_id: string
+  requisicao: string
+  local_id: number | ''
 }
-
-export const CATEGORIAS = [
-  'Elétrica',
-  'Hidráulica',
-  'Elevador',
-  'Limpeza',
-  'Estrutura',
-  'Outro',
-] as const

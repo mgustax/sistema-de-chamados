@@ -11,16 +11,16 @@ export function EquipeDashboard() {
   const { usuario } = useAuth()
   const [chamados, setChamados] = useState<Chamado[]>([])
   const [carregando, setCarregando] = useState(true)
-  const [processando, setProcessando] = useState<string | null>(null)
+  const [processando, setProcessando] = useState<number | null>(null)
   const [erro, setErro] = useState('')
   const [sucesso, setSucesso] = useState('')
   const [aba, setAba] = useState<'fila' | 'meus'>('fila')
 
   const carregar = useCallback(async () => {
-    if (!usuario?.categoria) return
+    if (!usuario || usuario.tipo === 'morador') return
     setCarregando(true)
     setErro('')
-    try { setChamados(await listarFilaDaEquipe(usuario.id, usuario.categoria)) }
+    try { setChamados(await listarFilaDaEquipe(usuario.id)) }
     catch (error) { setErro(error instanceof Error ? error.message : 'Não foi possível carregar a fila.') }
     finally { setCarregando(false) }
   }, [usuario])
@@ -43,13 +43,12 @@ export function EquipeDashboard() {
   }
 
   return <>
-    <div className="page-heading"><div><p className="overline">MANUTENÇÃO · {usuario?.categoria?.toUpperCase()}</p><h1>Fila de manutenção</h1><p>Assuma novos chamados e acompanhe seus atendimentos.</p></div></div>
-    {!usuario?.categoria && <Alert tipo="aviso">Seu perfil de funcionário ainda não possui uma categoria. Peça a um administrador para configurá-la.</Alert>}
+    <div className="page-heading"><div><p className="overline">ATENDIMENTO · {usuario?.tipo.toUpperCase()}</p><h1>Fila de chamados</h1><p>Analise as requisições, assuma as compatíveis com sua função e acompanhe seus atendimentos.</p></div></div>
     {sucesso && <Alert tipo="sucesso">{sucesso}</Alert>}{erro && <Alert tipo="erro">{erro}</Alert>}
     <div className="tabs" role="tablist"><button role="tab" aria-selected={aba === 'fila'} className={aba === 'fila' ? 'active' : ''} onClick={() => setAba('fila')}>Disponíveis <span>{fila.length}</span></button><button role="tab" aria-selected={aba === 'meus'} className={aba === 'meus' ? 'active' : ''} onClick={() => setAba('meus')}>Meus atendimentos <span>{meus.length}</span></button></div>
-    {carregando ? <Loading texto="Atualizando a fila..." /> : !visiveis.length ? <EmptyState titulo={aba === 'fila' ? 'Fila em dia' : 'Nenhum atendimento assumido'} texto={aba === 'fila' ? 'Não há chamados abertos para sua categoria agora.' : 'Os chamados que você aceitar aparecerão aqui.'} /> :
+    {carregando ? <Loading texto="Atualizando a fila..." /> : !visiveis.length ? <EmptyState titulo={aba === 'fila' ? 'Fila em dia' : 'Nenhum atendimento assumido'} texto={aba === 'fila' ? 'Não há chamados abertos agora.' : 'Os chamados que você aceitar aparecerão aqui.'} /> :
       <div className="maintenance-list">{visiveis.map((chamado) => <article className="maintenance-card" key={chamado.id}>
-        <div className="maintenance-main"><div className="ticket-card-top"><span className="category">{chamado.categoria}</span><StatusBadge status={chamado.status} /></div><h3>{chamado.descricao}</h3><div className="ticket-meta"><span><MapPin size={16} /> {chamado.local?.nome ?? 'Local não informado'}</span><span><Clock3 size={16} /> {formatarData(chamado.data_abertura)}</span>{chamado.morador?.nome && <span><UserCheck size={16} /> {chamado.morador.nome}</span>}</div></div>
+        <div className="maintenance-main"><div className="ticket-card-top"><span className="category">Chamado #{chamado.id}</span><StatusBadge status={chamado.status} /></div><h3>{chamado.requisicao}</h3><div className="ticket-meta"><span><MapPin size={16} /> {chamado.local?.nome ?? 'Local não informado'}</span><span><Clock3 size={16} /> {formatarData(chamado.data_abertura)}</span>{chamado.morador?.nome && <span><UserCheck size={16} /> {chamado.morador.nome}</span>}</div></div>
         {chamado.status !== 'Feito' && <button className="button button-primary" disabled={processando === chamado.id} onClick={() => agir(chamado)}>{chamado.status === 'Aberto' ? <UserCheck size={18} /> : <Check size={18} />}{processando === chamado.id ? 'Atualizando...' : chamado.status === 'Aberto' ? 'Aceitar chamado' : 'Marcar como feito'}</button>}
       </article>)}</div>}
   </>
