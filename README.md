@@ -28,22 +28,6 @@ VITE_SUPABASE_ANON_KEY=SUA_CHAVE_PUBLICAVEL
 
 Use somente a chave publicável (`anon`/publishable) no frontend. Nunca coloque `service_role` no Vite: qualquer variável `VITE_*` é enviada ao navegador.
 
-### Conta de demonstração sem banco
-
-É possível testar os painéis do morador e do funcionário sem configurar o Supabase. Na tela de entrada, escolha uma das contas de demonstração ou use:
-
-```text
-Morador
-E-mail:      morador@teste.local
-Senha:       Teste@123
-
-Funcionário (categoria Elétrica)
-E-mail:      funcionario@teste.local
-Senha:       Teste@123
-```
-
-Nesse modo, os chamados são compartilhados entre as duas contas por meio do `localStorage` do navegador. O morador pode abrir chamados, e o funcionário pode aceitar e concluir os chamados de Elétrica. Os dados não são enviados ao Supabase e podem ser apagados ao limpar os dados do site. O modo de demonstração não substitui os testes de autenticação, RLS ou concorrência no banco real.
-
 No Supabase SQL Editor, execute [supabase/schema.sql](supabase/schema.sql) para criar o contrato de referência, o gatilho de perfil, índices e políticas RLS. Em **Authentication > URL Configuration**, inclua a URL local e a URL da Vercel nos redirects permitidos.
 
 ## Contrato do banco e ponto de validação
@@ -96,7 +80,7 @@ npm run build
 npm run preview
 ```
 
-Sem as credenciais do projeto, o build e o fluxo de configuração pendente podem ser verificados localmente, mas os fluxos reais de autenticação e CRUD precisam ser validados com o Supabase da equipe. Um roteiro recomendado para a apresentação:
+Um roteiro recomendado para a apresentação:
 
 1. criar/entrar com um morador;
 2. abrir um chamado e confirmar que aparece na lista e no Table Editor;

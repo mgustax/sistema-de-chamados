@@ -1,16 +1,4 @@
 import { exigirSupabaseConfigurado, supabase } from '../lib/supabase'
-import {
-  aceitarChamadoDemo,
-  criarChamadoDemo,
-  editarChamadoDemo,
-  excluirChamadoDemo,
-  FUNCIONARIO_DEMO,
-  listarFilaDaEquipeDemo,
-  listarChamadosDemo,
-  LOCAIS_DEMO,
-  marcarComoFeitoDemo,
-  modoDemoAtivo,
-} from '../lib/demo'
 import type { Chamado, ChamadoInput, LocalCondominio, StatusChamado } from '../types'
 
 const CAMPOS_CHAMADO = `
@@ -26,7 +14,6 @@ function verificar(error: { message: string } | null) {
 
 /** Todas as leituras e mutações de chamados ficam centralizadas neste módulo. */
 export async function listarLocais(): Promise<LocalCondominio[]> {
-  if (modoDemoAtivo()) return LOCAIS_DEMO
   exigirSupabaseConfigurado()
   const { data, error } = await supabase.from('Local').select('id, nome').order('nome')
   verificar(error)
@@ -34,11 +21,6 @@ export async function listarLocais(): Promise<LocalCondominio[]> {
 }
 
 export async function listarMeusChamados(moradorId: string): Promise<Chamado[]> {
-  if (modoDemoAtivo()) {
-    return listarChamadosDemo()
-      .filter((chamado) => chamado.morador_id === moradorId)
-      .sort((a, b) => b.data_abertura.localeCompare(a.data_abertura))
-  }
   exigirSupabaseConfigurado()
   const { data, error } = await supabase
     .from('Chamado')
@@ -50,11 +32,6 @@ export async function listarMeusChamados(moradorId: string): Promise<Chamado[]> 
 }
 
 export async function buscarChamado(id: string): Promise<Chamado> {
-  if (modoDemoAtivo()) {
-    const chamado = listarChamadosDemo().find((item) => item.id === id)
-    if (!chamado) throw new Error('Chamado não encontrado.')
-    return chamado
-  }
   exigirSupabaseConfigurado()
   const { data, error } = await supabase
     .from('Chamado')
@@ -69,7 +46,6 @@ export async function criarChamado(
   moradorId: string,
   chamado: ChamadoInput,
 ): Promise<Chamado> {
-  if (modoDemoAtivo()) return criarChamadoDemo(chamado)
   exigirSupabaseConfigurado()
   const { data, error } = await supabase
     .from('Chamado')
@@ -90,7 +66,6 @@ export async function editarChamado(
   moradorId: string,
   chamado: ChamadoInput,
 ): Promise<Chamado> {
-  if (modoDemoAtivo()) return editarChamadoDemo(id, chamado)
   exigirSupabaseConfigurado()
   const { data, error } = await supabase
     .from('Chamado')
@@ -105,12 +80,6 @@ export async function editarChamado(
 }
 
 export async function excluirChamado(id: string, moradorId: string): Promise<void> {
-  if (modoDemoAtivo()) {
-    const chamado = listarChamadosDemo().find((item) => item.id === id)
-    if (!chamado || chamado.morador_id !== moradorId) throw new Error('Chamado não encontrado.')
-    excluirChamadoDemo(id)
-    return
-  }
   exigirSupabaseConfigurado()
   const { error } = await supabase
     .from('Chamado')
@@ -125,7 +94,6 @@ export async function listarFilaDaEquipe(
   funcionarioId: string,
   categoria: string,
 ): Promise<Chamado[]> {
-  if (modoDemoAtivo()) return listarFilaDaEquipeDemo(funcionarioId, categoria)
   exigirSupabaseConfigurado()
   const [disponiveis, assumidos] = await Promise.all([
     supabase
@@ -155,7 +123,6 @@ export async function listarFilaDaEquipe(
  * está Aberto e sem atendente. A segunda recebe uma lista vazia.
  */
 export async function aceitarChamado(id: string, funcionarioId: string): Promise<Chamado> {
-  if (modoDemoAtivo()) return aceitarChamadoDemo(id, { ...FUNCIONARIO_DEMO, id: funcionarioId })
   exigirSupabaseConfigurado()
   const { data, error } = await supabase
     .from('Chamado')
@@ -173,7 +140,6 @@ export async function aceitarChamado(id: string, funcionarioId: string): Promise
 }
 
 export async function marcarComoFeito(id: string, funcionarioId: string): Promise<Chamado> {
-  if (modoDemoAtivo()) return marcarComoFeitoDemo(id, funcionarioId)
   exigirSupabaseConfigurado()
   const { data, error } = await supabase
     .from('Chamado')

@@ -2,7 +2,6 @@ import { ClipboardList, LogOut, Menu, Plus, Wrench, X } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
-import { modoDemoAtivo } from '../lib/demo'
 import { Logo } from './Logo'
 
 export function AppLayout() {
@@ -26,7 +25,7 @@ export function AppLayout() {
         </nav>
         <div className="sidebar-user">
           <div className="avatar" aria-hidden="true">{usuario?.nome?.charAt(0).toUpperCase()}</div>
-          <div className="user-copy"><strong>{usuario?.nome}</strong><span>{modoDemoAtivo() ? 'Modo demonstração' : equipe ? usuario?.categoria : [usuario?.bloco, usuario?.apartamento].filter(Boolean).join(' · ')}</span></div>
+          <div className="user-copy"><strong>{usuario?.nome}</strong><span>{equipe ? usuario?.categoria : [usuario?.bloco, usuario?.apartamento].filter(Boolean).join(' · ')}</span></div>
           <button className="icon-button" onClick={sair} aria-label="Sair"><LogOut size={18} /></button>
         </div>
       </aside>
