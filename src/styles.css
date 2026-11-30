@@ -163,8 +163,8 @@ a { color: inherit; }
 .brand-points svg { width: 17px; color: #a7d1cc; }
 .auth-footer { position: relative; margin: 0; color: #8db8b3; font-size: .68rem; }
 .auth-form-area { position: relative; display: grid; place-items: center; padding: 50px; }
-.auth-form-area > .back-link { position: absolute; top: 32px; left: 40px; }
 .auth-card { width: min(100%, 415px); }
+.auth-back-link { width: fit-content; padding: 0; color: var(--green); background: transparent; border: 0; }
 .auth-card h2 { margin: 0; font-size: 2rem; letter-spacing: -.04em; }
 .auth-subtitle { margin: 7px 0 25px; color: var(--muted); font-size: .9rem; }
 .auth-card .alert { margin-bottom: 18px; }
@@ -225,7 +225,6 @@ a { color: inherit; }
   .maintenance-card .button { width: 100%; }
   .tabs { gap: 12px; }
   .tabs button { flex: 1; }
-  .auth-form-area > .back-link { top: 22px; left: 22px; }
   .auth-card h2 { font-size: 1.75rem; }
   .modal-actions { flex-direction: column-reverse; }
   .modal-actions .button { width: 100%; }

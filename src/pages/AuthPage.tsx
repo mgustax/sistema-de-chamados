@@ -61,9 +61,9 @@ export function AuthPage() {
       </section>
 
       <main className="auth-form-area">
-        {modo === 'cadastrar' && <button className="back-link" onClick={() => setModo('entrar')}><ArrowLeft size={18} /> Voltar para entrar</button>}
         <div className="auth-card">
           <span className="auth-mobile-mark"><Building2 /></span>
+          {modo === 'cadastrar' && <button type="button" className="back-link auth-back-link" onClick={() => { setModo('entrar'); setErro(''); setSucesso('') }}><ArrowLeft size={18} /> Voltar para entrar</button>}
           <p className="overline">{modo === 'entrar' ? 'BEM-VINDO DE VOLTA' : 'ÁREA DO MORADOR'}</p>
           <h2>{modo === 'entrar' ? 'Entre na sua conta' : 'Crie sua conta'}</h2>
           <p className="auth-subtitle">{modo === 'entrar' ? 'Acesse para acompanhar seus chamados.' : 'Cadastre-se para solicitar manutenções.'}</p>
